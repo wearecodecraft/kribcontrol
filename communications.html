@@ -1,0 +1,630 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Communications | KRIB Admin</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+:root {
+    --bg: #080d19;
+    --panel: #101a2d;
+    --panel2: #142139;
+    --blue: #3775fa;
+    --gold: #d6ad61;
+    --white: #f4f7ff;
+    --muted: #8995aa;
+    --border: rgba(255,255,255,.08);
+    --green: #28c58b;
+    --red: #ff6677;
+}
+* {box-sizing:border-box;margin:0;padding:0}
+body {
+    font-family:Arial,sans-serif;
+    background:var(--bg);
+    color:var(--white);
+}
+.layout {display:flex;min-height:100vh}
+.sidebar {
+    width:250px;
+    background:#0c1425;
+    border-right:1px solid var(--border);
+    padding:25px 17px;
+    position:fixed;
+    inset:0 auto 0 0;
+    z-index:20;
+    overflow-y:auto;
+}
+.logo {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:0 8px 30px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:25px;
+}
+.logo img {width:42px;height:42px;object-fit:contain}
+.logo strong {font-size:21px;letter-spacing:2px}
+.logo small {display:block;color:var(--gold);font-size:10px;margin-top:4px}
+.nav-label {
+    color:#65738b;
+    font-size:10px;
+    letter-spacing:1.5px;
+    padding:0 12px;
+    margin:23px 0 10px;
+}
+.nav a {
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:13px 12px;
+    color:#aab5c9;
+    text-decoration:none;
+    border-radius:9px;
+    font-size:13px;
+    margin-bottom:5px;
+}
+.nav a:hover,.nav a.active {
+    background:rgba(55,117,250,.15);
+    color:white;
+}
+.nav a.active {border-left:3px solid var(--blue)}
+.main {margin-left:250px;width:calc(100% - 250px);padding:30px}
+.topbar {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    margin-bottom:30px;
+}
+.topbar h1 {font-size:25px}
+.topbar p {color:var(--muted);font-size:13px;margin-top:7px}
+.admin-tag {
+    background:rgba(55,117,250,.13);
+    border:1px solid rgba(55,117,250,.3);
+    color:#8db1ff;
+    padding:9px 13px;
+    border-radius:8px;
+    font-size:12px;
+}
+.stats {
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:16px;
+    margin-bottom:25px;
+}
+.stat {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:13px;
+    padding:21px;
+}
+.stat span {color:var(--muted);font-size:12px}
+.stat h2 {font-size:27px;margin-top:12px}
+.stat small {display:block;color:var(--muted);margin-top:7px;font-size:11px}
+.panel {
+    background:var(--panel);
+    border:1px solid var(--border);
+    border-radius:13px;
+    padding:21px;
+}
+.panel-head {
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:15px;
+    margin-bottom:20px;
+}
+.panel-head h3 {font-size:16px}
+.controls {
+    display:flex;
+    gap:10px;
+    flex-wrap:wrap;
+    margin-bottom:20px;
+}
+input,select {
+    background:#0b1425;
+    border:1px solid var(--border);
+    color:white;
+    padding:12px;
+    border-radius:8px;
+    outline:none;
+    font-size:12px;
+}
+input {flex:1;min-width:190px}
+select {min-width:145px}
+input:focus,select:focus {border-color:var(--blue)}
+.table-wrap {overflow-x:auto}
+table {width:100%;border-collapse:collapse;min-width:750px}
+th {
+    text-align:left;
+    color:#8290a8;
+    font-size:10px;
+    letter-spacing:.7px;
+    padding:13px 10px;
+    border-bottom:1px solid var(--border);
+}
+td {
+    padding:15px 10px;
+    border-bottom:1px solid var(--border);
+    font-size:12px;
+    color:#dce4f4;
+}
+td small {display:block;color:var(--muted);margin-top:5px}
+.pill {
+    display:inline-block;
+    padding:6px 9px;
+    border-radius:20px;
+    font-size:10px;
+    background:rgba(55,117,250,.13);
+    color:#8db1ff;
+}
+.pill.green {background:rgba(40,197,139,.12);color:#51d9a8}
+.pill.gold {background:rgba(214,173,97,.13);color:var(--gold)}
+.pill.red {background:rgba(255,102,119,.12);color:var(--red)}
+.btn {
+    border:0;
+    border-radius:7px;
+    padding:9px 12px;
+    cursor:pointer;
+    font-size:11px;
+    font-weight:bold;
+}
+.btn-blue {background:var(--blue);color:white}
+.btn-green {background:#16875e;color:white}
+.btn-muted {background:#25344c;color:#dce4f4}
+.btn:hover {opacity:.85}
+.empty,.loading {
+    text-align:center;
+    color:var(--muted);
+    padding:35px 10px;
+    font-size:13px;
+}
+.modal-bg {
+    position:fixed;
+    inset:0;
+    background:rgba(0,0,0,.75);
+    z-index:50;
+    display:none;
+    align-items:center;
+    justify-content:center;
+    padding:20px;
+}
+.modal {
+    width:100%;
+    max-width:550px;
+    max-height:90vh;
+    overflow-y:auto;
+    background:#101a2d;
+    border:1px solid var(--border);
+    border-radius:14px;
+    padding:25px;
+}
+.modal h2 {font-size:19px;margin-bottom:20px}
+.detail {
+    padding:13px 0;
+    border-bottom:1px solid var(--border);
+}
+.detail span {display:block;color:var(--muted);font-size:11px;margin-bottom:7px}
+.detail strong {font-size:13px;word-break:break-word}
+.modal-actions {display:flex;gap:10px;margin-top:22px;flex-wrap:wrap}
+.close {
+    float:right;
+    background:#25344c;
+    color:white;
+    border:0;
+    padding:7px 10px;
+    border-radius:6px;
+    cursor:pointer;
+}
+.notice {
+    color:var(--muted);
+    font-size:11px;
+    line-height:1.6;
+    margin-top:15px;
+    padding:12px;
+    background:#0b1425;
+    border-radius:8px;
+}
+.menu-btn {
+    display:none;
+    background:#17243b;
+    color:white;
+    border:0;
+    padding:10px;
+    border-radius:7px;
+    cursor:pointer;
+}
+@media(max-width:850px) {
+    .sidebar {transform:translateX(-100%);transition:.25s}
+    .sidebar.show {transform:translateX(0)}
+    .main {margin-left:0;width:100%;padding:20px}
+    .menu-btn {display:block}
+    .stats {grid-template-columns:1fr}
+}
+@media(max-width:500px) {
+    .main {padding:15px}
+    .topbar {align-items:flex-start}
+    .topbar h1 {font-size:21px}
+    .admin-tag {display:none}
+    .panel {padding:14px}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar" id="sidebar">
+    <div class="logo">
+        <img src="krib-logo.png" alt="KRIB">
+        <div>
+            <strong>KRIB</strong>
+            <small>ADMINISTRATION</small>
+        </div>
+    </div>
+
+    <nav class="nav">
+        <div class="nav-label">MAIN MENU</div>
+        <a href="dashboard.html">▦ Dashboard</a>
+        <a href="payment-reviews.html">▤ Payment Reviews</a>
+        <a href="service-requests.html">▣ Service Requests</a>
+        <a href="customers.html">♙ Customers</a>
+        <a href="ticket-management.html">▧ Ticket Management</a>
+        <a href="communications.html" class="active">✉ Communications</a>
+
+        <div class="nav-label">MANAGEMENT</div>
+        <a href="reports.html">▥ Reports</a>
+        <a href="settings.html">⚙ Settings</a>
+        <a href="#" id="logoutBtn">↪ Logout</a>
+    </nav>
+</aside>
+
+<main class="main">
+    <div class="topbar">
+        <div style="display:flex;align-items:center;gap:13px">
+            <button class="menu-btn" id="menuBtn">☰</button>
+            <div>
+                <h1>Communications</h1>
+                <p>Manage customer contact and WhatsApp communication.</p>
+            </div>
+        </div>
+        <div class="admin-tag">KRIB ADMIN</div>
+    </div>
+
+    <section class="stats">
+        <div class="stat">
+            <span>Total Customers With Requests</span>
+            <h2 id="totalCustomers">—</h2>
+            <small>Customers in the request records</small>
+        </div>
+        <div class="stat">
+            <span>Customers With Phone Numbers</span>
+            <h2 id="withPhone">—</h2>
+            <small>Available for direct contact</small>
+        </div>
+        <div class="stat">
+            <span>Customers Without Phone Numbers</span>
+            <h2 id="withoutPhone">—</h2>
+            <small>Contact details unavailable</small>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h3>Customer Communication Directory</h3>
+            <button class="btn btn-muted" id="refreshBtn">↻ Refresh</button>
+        </div>
+
+        <div class="controls">
+            <input id="searchInput" placeholder="Search name, phone or ticket ID...">
+            <select id="typeFilter">
+                <option value="">All Request Types</option>
+                <option value="find_house">Find a House</option>
+                <option value="verify_house">Verify a House</option>
+            </select>
+            <select id="statusFilter">
+                <option value="">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="open">Open</option>
+                <option value="active">Active</option>
+                <option value="strong_progress">Strong Progress</option>
+                <option value="done">Done</option>
+                <option value="close">Closed</option>
+                <option value="review">Review</option>
+            </select>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>CUSTOMER</th>
+                        <th>PHONE</th>
+                        <th>TICKET ID</th>
+                        <th>REQUEST</th>
+                        <th>STATUS</th>
+                        <th>CONTACT</th>
+                        <th>ACTION</th>
+                    </tr>
+                </thead>
+                <tbody id="communicationRows">
+                    <tr><td colspan="7" class="loading">Loading communication records...</td></tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <p class="notice">
+        WhatsApp opens in a separate tab. KRIB does not automatically read, send,
+        or record WhatsApp messages. Conversation history and duration tracking
+        require a separate communication-log database feature.
+    </p>
+</main>
+</div>
+
+<div class="modal-bg" id="detailsModal">
+    <div class="modal">
+        <button class="close" id="closeModal">✕</button>
+        <h2>Customer Contact Details</h2>
+        <div id="customerDetails"></div>
+        <div class="modal-actions" id="modalActions"></div>
+    </div>
+</div>
+
+<script>
+const supabase = window.kribSupabase;
+
+let records = [];
+let selectedRecord = null;
+
+const $ = id => document.getElementById(id);
+
+function escapeHTML(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&":"&amp;", "<":"&lt;", ">":"&gt;",
+        '"':"&quot;", "'":"&#039;"
+    }[char]));
+}
+
+function statusLabel(status) {
+    const labels = {
+        pending:"Pending",
+        open:"Open",
+        active:"Active",
+        strong_progress:"Strong Progress",
+        done:"Done",
+        close:"Closed",
+        review:"Review"
+    };
+    return labels[status] || status || "Unknown";
+}
+
+function statusClass(status) {
+    if (["done","active"].includes(status)) return "green";
+    if (["review","pending","strong_progress"].includes(status)) return "gold";
+    if (status === "close") return "red";
+    return "";
+}
+
+function requestLabel(type) {
+    return type === "find_house" ? "Find a House" :
+           type === "verify_house" ? "Verify a House" :
+           type || "Unknown";
+}
+
+function normalizePhone(phone) {
+    let number = String(phone || "").replace(/\D/g, "");
+    if (!number) return "";
+    if (number.startsWith("0")) number = "234" + number.slice(1);
+    return number;
+}
+
+function whatsappUrl(phone, name, ticket) {
+    const number = normalizePhone(phone);
+    if (!number) return "";
+    const message = `Hello ${name || "there"}, this is KRIB Support. We are contacting you regarding your KRIB request${ticket ? " (" + ticket + ")" : ""}.`;
+    return `https://wa.me/${number}?text=${encodeURIComponent(message)}`;
+}
+
+async function checkAdmin() {
+    if (!supabase) {
+        alert("Supabase configuration was not loaded.");
+        location.href = "login.html";
+        return false;
+    }
+
+    const {data:{user}, error} = await supabase.auth.getUser();
+
+    if (error || !user) {
+        location.href = "login.html";
+        return false;
+    }
+
+    const {data:personnel, error:personnelError} = await supabase
+        .from("krib_personnel")
+        .select("id, role, is_active")
+        .eq("id", user.id)
+        .maybeSingle();
+
+    if (personnelError || !personnel || !personnel.is_active ||
+        !["admin","super_admin"].includes(personnel.role)) {
+        await supabase.auth.signOut();
+        location.href = "login.html";
+        return false;
+    }
+
+    return true;
+}
+
+async function loadCommunications() {
+    $("communicationRows").innerHTML =
+        '<tr><td colspan="7" class="loading">Loading records...</td></tr>';
+
+    const {data:requests, error} = await supabase
+        .from("service_requests")
+        .select("id,user_id,request_type,ticket_id,status,created_at,payment_status,amount_paid")
+        .order("created_at", {ascending:false});
+
+    if (error) {
+        $("communicationRows").innerHTML =
+            `<tr><td colspan="7" class="empty">Could not load requests: ${escapeHTML(error.message)}</td></tr>`;
+        return;
+    }
+
+    const userIds = [...new Set((requests || []).map(r => r.user_id).filter(Boolean))];
+
+    let profiles = [];
+    if (userIds.length) {
+        const {data, error:profileError} = await supabase
+            .from("profiles")
+            .select("id,full_name,phone,country")
+            .in("id", userIds);
+
+        if (profileError) {
+            $("communicationRows").innerHTML =
+                `<tr><td colspan="7" class="empty">Could not load customer profiles: ${escapeHTML(profileError.message)}</td></tr>`;
+            return;
+        }
+        profiles = data || [];
+    }
+
+    const profileMap = new Map(profiles.map(p => [p.id,p]));
+
+    records = (requests || []).map(request => ({
+        ...request,
+        profile: profileMap.get(request.user_id) || null
+    }));
+
+    const customers = new Set(records.map(r => r.user_id).filter(Boolean));
+    const withPhone = new Set(
+        records.filter(r => r.profile?.phone).map(r => r.user_id)
+    );
+
+    $("totalCustomers").textContent = customers.size;
+    $("withPhone").textContent = withPhone.size;
+    $("withoutPhone").textContent = Math.max(0,customers.size - withPhone.size);
+
+    renderRows();
+}
+
+function renderRows() {
+    const search = $("searchInput").value.toLowerCase().trim();
+    const type = $("typeFilter").value;
+    const status = $("statusFilter").value;
+
+    const filtered = records.filter(r => {
+        const name = r.profile?.full_name || "";
+        const phone = r.profile?.phone || "";
+        const ticket = r.ticket_id || "";
+
+        const matchesSearch = !search ||
+            name.toLowerCase().includes(search) ||
+            phone.toLowerCase().includes(search) ||
+            ticket.toLowerCase().includes(search);
+
+        return matchesSearch &&
+            (!type || r.request_type === type) &&
+            (!status || r.status === status);
+    });
+
+    if (!filtered.length) {
+        $("communicationRows").innerHTML =
+            '<tr><td colspan="7" class="empty">No communication records found.</td></tr>';
+        return;
+    }
+
+    $("communicationRows").innerHTML = filtered.map(r => {
+        const name = r.profile?.full_name || "Unnamed Customer";
+        const phone = r.profile?.phone || "";
+        const contact = phone
+            ? '<span class="pill green">Available</span>'
+            : '<span class="pill red">No phone</span>';
+
+        return `
+        <tr>
+            <td><strong>${escapeHTML(name)}</strong><small>${escapeHTML(r.user_id || "")}</small></td>
+            <td>${escapeHTML(phone || "Not provided")}</td>
+            <td>${escapeHTML(r.ticket_id || "Not assigned")}</td>
+            <td>${escapeHTML(requestLabel(r.request_type))}</td>
+            <td><span class="pill ${statusClass(r.status)}">${escapeHTML(statusLabel(r.status))}</span></td>
+            <td>${contact}</td>
+            <td><button class="btn btn-blue" data-id="${escapeHTML(r.id)}">View</button></td>
+        </tr>`;
+    }).join("");
+
+    $("communicationRows").querySelectorAll("button[data-id]").forEach(button => {
+        button.addEventListener("click", () => {
+            const record = records.find(r => r.id === button.dataset.id);
+            if (record) openDetails(record);
+        });
+    });
+}
+
+function openDetails(record) {
+    selectedRecord = record;
+
+    const profile = record.profile || {};
+    const name = profile.full_name || "Unnamed Customer";
+    const phone = profile.phone || "";
+    const url = whatsappUrl(phone,name,record.ticket_id);
+
+    $("customerDetails").innerHTML = `
+        <div class="detail"><span>Customer Name</span><strong>${escapeHTML(name)}</strong></div>
+        <div class="detail"><span>Phone Number</span><strong>${escapeHTML(phone || "Not provided")}</strong></div>
+        <div class="detail"><span>Customer ID</span><strong>${escapeHTML(record.user_id)}</strong></div>
+        <div class="detail"><span>Country</span><strong>${escapeHTML(profile.country || "Not provided")}</strong></div>
+        <div class="detail"><span>Ticket ID</span><strong>${escapeHTML(record.ticket_id || "Not assigned")}</strong></div>
+        <div class="detail"><span>Request Type</span><strong>${escapeHTML(requestLabel(record.request_type))}</strong></div>
+        <div class="detail"><span>Request Status</span><strong>${escapeHTML(statusLabel(record.status))}</strong></div>
+        <div class="detail"><span>Payment Status</span><strong>${escapeHTML(record.payment_status || "Unknown")}</strong></div>
+        <div class="detail"><span>Request Date</span><strong>${record.created_at ? escapeHTML(new Date(record.created_at).toLocaleString()) : "Not available"}</strong></div>
+    `;
+
+    $("modalActions").innerHTML = url
+        ? `<button class="btn btn-green" id="whatsappBtn">Open WhatsApp ↗</button>`
+        : '<span class="pill red">A phone number is required for WhatsApp contact.</span>';
+
+    $("detailsModal").style.display = "flex";
+
+    const whatsappButton = $("whatsappBtn");
+    if (whatsappButton) {
+        whatsappButton.addEventListener("click", () => {
+            window.open(url,"_blank","noopener,noreferrer");
+        });
+    }
+}
+
+$("closeModal").addEventListener("click", () => {
+    $("detailsModal").style.display = "none";
+});
+
+$("detailsModal").addEventListener("click", event => {
+    if (event.target === $("detailsModal")) {
+        $("detailsModal").style.display = "none";
+    }
+});
+
+$("searchInput").addEventListener("input",renderRows);
+$("typeFilter").addEventListener("change",renderRows);
+$("statusFilter").addEventListener("change",renderRows);
+$("refreshBtn").addEventListener("click",loadCommunications);
+$("menuBtn").addEventListener("click",() => $("sidebar").classList.toggle("show"));
+
+$("logoutBtn").addEventListener("click",async event => {
+    event.preventDefault();
+    await supabase.auth.signOut();
+    location.href = "login.html";
+});
+
+(async function init() {
+    const allowed = await checkAdmin();
+    if (allowed) await loadCommunications();
+})();
+</script>
+</body>
+</html>

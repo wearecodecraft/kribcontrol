@@ -1,0 +1,535 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Settings | KRIB Admin</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+:root{
+--bg:#080d19;
+--panel:#101a2d;
+--panel2:#142139;
+--blue:#3775fa;
+--gold:#d6ad61;
+--white:#f4f7ff;
+--muted:#8995aa;
+--border:rgba(255,255,255,.08);
+--green:#28c58b;
+--red:#ff6677;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Arial,sans-serif;background:var(--bg);color:var(--white)}
+.layout{display:flex;min-height:100vh}
+.sidebar{
+width:250px;background:#0c1425;border-right:1px solid var(--border);
+padding:25px 17px;position:fixed;inset:0 auto 0 0;
+z-index:20;overflow-y:auto
+}
+.logo{display:flex;align-items:center;gap:12px;padding:0 8px 30px;border-bottom:1px solid var(--border);margin-bottom:25px}
+.logo img{width:42px;height:42px;object-fit:contain}
+.logo strong{font-size:21px;letter-spacing:2px}
+.logo small{display:block;color:var(--gold);font-size:10px;margin-top:4px}
+.nav-label{color:#65738b;font-size:10px;letter-spacing:1.5px;padding:0 12px;margin:23px 0 10px}
+.nav a{display:flex;align-items:center;gap:12px;padding:13px 12px;color:#aab5c9;text-decoration:none;border-radius:9px;font-size:13px;margin-bottom:5px}
+.nav a:hover,.nav a.active{background:rgba(55,117,250,.15);color:white}
+.nav a.active{border-left:3px solid var(--blue)}
+.main{margin-left:250px;width:calc(100% - 250px);padding:30px}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:15px;margin-bottom:30px}
+.topbar h1{font-size:25px}
+.topbar p{color:var(--muted);font-size:13px;margin-top:7px}
+.admin-tag{background:rgba(55,117,250,.13);border:1px solid rgba(55,117,250,.3);color:#8db1ff;padding:9px 13px;border-radius:8px;font-size:12px}
+.menu-btn{display:none;background:#17243b;color:white;border:0;padding:10px;border-radius:7px;cursor:pointer}
+.section-title{font-size:15px;margin-bottom:16px}
+.settings-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:13px;padding:22px;min-width:0}
+.panel-description{font-size:12px;color:var(--muted);line-height:1.6;margin:-7px 0 20px}
+.profile-head{display:flex;align-items:center;gap:14px;margin-bottom:22px}
+.avatar{
+width:55px;height:55px;border-radius:50%;
+background:rgba(55,117,250,.17);border:1px solid rgba(55,117,250,.35);
+display:flex;align-items:center;justify-content:center;
+font-size:22px;color:#8db1ff;font-weight:bold
+}
+.profile-head h3{font-size:15px;margin-bottom:5px}
+.profile-head p{font-size:12px;color:var(--muted);word-break:break-all}
+.info-row{display:flex;justify-content:space-between;align-items:flex-start;gap:15px;padding:14px 0;border-top:1px solid var(--border);font-size:12px}
+.info-row span{color:var(--muted)}
+.info-row strong{text-align:right;word-break:break-all}
+.pill{display:inline-block;padding:6px 9px;border-radius:20px;font-size:10px;background:rgba(55,117,250,.13);color:#8db1ff}
+.pill.green{background:rgba(40,197,139,.12);color:#51d9a8}
+.pill.gold{background:rgba(214,173,97,.13);color:var(--gold)}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;color:#c6d0e2;margin-bottom:8px}
+.form-group input{
+width:100%;background:#0b1425;border:1px solid var(--border);
+color:white;padding:13px;border-radius:8px;outline:none;font-size:13px
+}
+.form-group input:focus{border-color:var(--blue)}
+.form-group small{display:block;color:var(--muted);font-size:10px;margin-top:7px}
+.btn{border:0;border-radius:8px;padding:12px 16px;font-size:12px;font-weight:bold;cursor:pointer}
+.btn-blue{background:var(--blue);color:white}
+.btn-muted{background:#25344c;color:#dce4f4}
+.btn-red{background:rgba(255,102,119,.15);color:#ff8290;border:1px solid rgba(255,102,119,.2)}
+.btn:hover{opacity:.85}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.message{display:none;margin-top:15px;padding:12px;border-radius:8px;font-size:12px;line-height:1.5}
+.message.success{display:block;background:rgba(40,197,139,.1);color:#51d9a8}
+.message.error{display:block;background:rgba(255,102,119,.1);color:#ff8290}
+.security-note{padding:13px;background:#0b1425;border-radius:8px;color:var(--muted);font-size:11px;line-height:1.6;margin-top:17px}
+.system-list{display:flex;flex-direction:column;gap:14px}
+.system-item{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:12px}
+.system-item span{color:var(--muted)}
+.danger-panel{margin-top:18px;border-color:rgba(255,102,119,.2)}
+.danger-panel p{font-size:12px;color:var(--muted);line-height:1.6;margin:10px 0 17px}
+.loading{padding:30px;color:var(--muted);text-align:center;font-size:13px}
+@media(max-width:900px){.settings-grid{grid-template-columns:1fr}}
+@media(max-width:850px){
+.sidebar{transform:translateX(-100%);transition:.25s}
+.sidebar.show{transform:translateX(0)}
+.main{margin-left:0;width:100%;padding:20px}
+.menu-btn{display:block}
+}
+@media(max-width:500px){
+.main{padding:15px}
+.topbar h1{font-size:21px}
+.admin-tag{display:none}
+.panel{padding:16px}
+.info-row{flex-direction:column;gap:7px}
+.info-row strong{text-align:left}
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar" id="sidebar">
+    <div class="logo">
+        <img src="krib-logo.png" alt="KRIB">
+        <div>
+            <strong>KRIB</strong>
+            <small>ADMINISTRATION</small>
+        </div>
+    </div>
+
+    <nav class="nav">
+        <div class="nav-label">MAIN MENU</div>
+        <a href="dashboard.html">▦ Dashboard</a>
+        <a href="payment-reviews.html">▤ Payment Reviews</a>
+        <a href="service-requests.html">▣ Service Requests</a>
+        <a href="customers.html">♙ Customers</a>
+        <a href="ticket-management.html">▧ Ticket Management</a>
+        <a href="communications.html">✉ Communications</a>
+
+        <div class="nav-label">MANAGEMENT</div>
+        <a href="reports.html">▥ Reports</a>
+        <a href="settings.html" class="active">⚙ Settings</a>
+        <a href="#" id="logoutBtn">↪ Logout</a>
+    </nav>
+</aside>
+
+<main class="main">
+
+    <div class="topbar">
+        <div style="display:flex;align-items:center;gap:13px">
+            <button class="menu-btn" id="menuBtn">☰</button>
+            <div>
+                <h1>Settings</h1>
+                <p>Manage your KRIB administrator account and security.</p>
+            </div>
+        </div>
+        <div class="admin-tag">KRIB ADMIN</div>
+    </div>
+
+    <div id="loading" class="loading">Loading administrator information...</div>
+
+    <div id="settingsContent" style="display:none">
+
+        <div class="settings-grid">
+
+            <!-- ADMIN PROFILE -->
+            <section class="panel">
+                <h3 class="section-title">Administrator Profile</h3>
+                <p class="panel-description">
+                    Information about the currently authenticated administrator.
+                </p>
+
+                <div class="profile-head">
+                    <div class="avatar" id="avatar">A</div>
+                    <div>
+                        <h3 id="profileName">Administrator</h3>
+                        <p id="profileEmail">Loading...</p>
+                    </div>
+                </div>
+
+                <div class="info-row">
+                    <span>Account ID</span>
+                    <strong id="accountId">—</strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Administrator Role</span>
+                    <strong><span class="pill gold" id="adminRole">—</span></strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Account Status</span>
+                    <strong><span class="pill green">Active</span></strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Email Confirmation</span>
+                    <strong id="emailStatus">—</strong>
+                </div>
+
+                <div class="info-row">
+                    <span>Account Created</span>
+                    <strong id="accountCreated">—</strong>
+                </div>
+            </section>
+
+            <!-- PASSWORD -->
+            <section class="panel">
+                <h3 class="section-title">Change Password</h3>
+                <p class="panel-description">
+                    Update the password used to access the KRIB Admin dashboard.
+                </p>
+
+                <form id="passwordForm">
+
+                    <div class="form-group">
+                        <label for="newPassword">New Password</label>
+                        <input type="password" id="newPassword"
+                        minlength="8" autocomplete="new-password"
+                        placeholder="Enter a new password" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="confirmPassword">Confirm New Password</label>
+                        <input type="password" id="confirmPassword"
+                        minlength="8" autocomplete="new-password"
+                        placeholder="Confirm your new password" required>
+                        <small>Password must contain at least 8 characters.</small>
+                    </div>
+
+                    <button type="submit" class="btn btn-blue" id="changePasswordBtn">
+                        Update Password
+                    </button>
+
+                    <div id="passwordMessage" class="message"></div>
+                </form>
+
+                <div class="security-note">
+                    Your password is updated through Supabase Authentication.
+                    Never share your administrator password with anyone.
+                </div>
+            </section>
+
+            <!-- SESSION -->
+            <section class="panel">
+                <h3 class="section-title">Session Management</h3>
+                <p class="panel-description">
+                    Manage your current administrator login session.
+                </p>
+
+                <div class="system-list">
+                    <div class="system-item">
+                        <span>Authentication</span>
+                        <strong class="pill green">Authenticated</strong>
+                    </div>
+                    <div class="system-item">
+                        <span>Administrator access</span>
+                        <strong class="pill green">Authorized</strong>
+                    </div>
+                    <div class="system-item">
+                        <span>Session provider</span>
+                        <strong>Supabase Auth</strong>
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:24px">
+                    <button class="btn btn-muted" id="refreshSessionBtn">
+                        Refresh Session
+                    </button>
+                    <button class="btn btn-red" id="sessionLogoutBtn">
+                        Sign Out
+                    </button>
+                </div>
+
+                <div id="sessionMessage" class="message"></div>
+            </section>
+
+            <!-- SYSTEM INFORMATION -->
+            <section class="panel">
+                <h3 class="section-title">System Information</h3>
+                <p class="panel-description">
+                    Technical information about the KRIB Admin environment.
+                </p>
+
+                <div class="system-list">
+                    <div class="system-item">
+                        <span>Application</span>
+                        <strong>KRIB Admin</strong>
+                    </div>
+                    <div class="system-item">
+                        <span>Authentication</span>
+                        <strong>Supabase Auth</strong>
+                    </div>
+                    <div class="system-item">
+                        <span>Database</span>
+                        <strong>Supabase</strong>
+                    </div>
+                    <div class="system-item">
+                        <span>Frontend</span>
+                        <strong>HTML / CSS / JavaScript</strong>
+                    </div>
+                    <div class="system-item">
+                        <span>Connection</span>
+                        <strong class="pill green" id="connectionStatus">Connected</strong>
+                    </div>
+                </div>
+            </section>
+
+        </div>
+
+        <!-- DANGER ZONE -->
+        <section class="panel danger-panel">
+            <h3 class="section-title">Account Security</h3>
+            <p>
+                Signing out will end your current administrator session and
+                return you to the KRIB Admin login screen.
+            </p>
+            <button class="btn btn-red" id="dangerLogoutBtn">
+                Sign Out of KRIB Admin
+            </button>
+        </section>
+
+    </div>
+</main>
+</div>
+
+<script>
+const supabase = window.kribSupabase;
+
+const $ = id => document.getElementById(id);
+
+let currentUser = null;
+let currentPersonnel = null;
+
+function showMessage(id,text,type){
+    const element=$(id);
+    element.textContent=text;
+    element.className="message "+type;
+}
+
+function formatDate(value){
+    if(!value)return "Not available";
+    const date=new Date(value);
+    return isNaN(date.getTime())?"Not available":date.toLocaleString();
+}
+
+function escapeHTML(value){
+    return String(value??"").replace(/[&<>"']/g,c=>({
+        "&":"&amp;",
+        "<":"&lt;",
+        ">":"&gt;",
+        '"':"&quot;",
+        "'":"&#039;"
+    }[c]));
+}
+
+async function authenticateAdmin(){
+
+    if(!supabase){
+        alert("Supabase configuration could not be loaded.");
+        location.href="login.html";
+        return false;
+    }
+
+    const {data:{user},error}=await supabase.auth.getUser();
+
+    if(error||!user){
+        location.href="login.html";
+        return false;
+    }
+
+    const {data:personnel,error:personnelError}=await supabase
+        .from("krib_personnel")
+        .select("id,role,is_active")
+        .eq("id",user.id)
+        .maybeSingle();
+
+    if(personnelError||!personnel||
+       !personnel.is_active||
+       !["admin","super_admin"].includes(personnel.role)){
+
+        await supabase.auth.signOut();
+        location.href="login.html";
+        return false;
+    }
+
+    currentUser=user;
+    currentPersonnel=personnel;
+
+    return true;
+}
+
+function loadProfile(){
+
+    const email=currentUser.email||"No email available";
+    const initial=email.charAt(0).toUpperCase()||"A";
+
+    $("avatar").textContent=initial;
+    $("profileName").textContent="KRIB Administrator";
+    $("profileEmail").textContent=email;
+    $("accountId").textContent=currentUser.id;
+    $("adminRole").textContent=currentPersonnel.role;
+    $("emailStatus").textContent=currentUser.email_confirmed_at
+        ?"Confirmed":"Not confirmed";
+    $("accountCreated").textContent=formatDate(currentUser.created_at);
+
+    $("loading").style.display="none";
+    $("settingsContent").style.display="block";
+}
+
+async function changePassword(event){
+
+    event.preventDefault();
+
+    const password=$("newPassword").value;
+    const confirmation=$("confirmPassword").value;
+    const button=$("changePasswordBtn");
+
+    if(password.length<8){
+        showMessage("passwordMessage","Password must contain at least 8 characters.","error");
+        return;
+    }
+
+    if(password!==confirmation){
+        showMessage("passwordMessage","The passwords do not match.","error");
+        return;
+    }
+
+    if(password===currentUser.email){
+        showMessage("passwordMessage","Choose a different password.","error");
+        return;
+    }
+
+    button.disabled=true;
+    button.textContent="Updating...";
+
+    const {error}=await supabase.auth.updateUser({
+        password:password
+    });
+
+    button.disabled=false;
+    button.textContent="Update Password";
+
+    if(error){
+        showMessage("passwordMessage","Password update failed: "+error.message,"error");
+        return;
+    }
+
+    $("passwordForm").reset();
+
+    showMessage(
+        "passwordMessage",
+        "Your administrator password has been updated successfully.",
+        "success"
+    );
+}
+
+async function refreshSession(){
+
+    const button=$("refreshSessionBtn");
+    button.disabled=true;
+    button.textContent="Refreshing...";
+
+    const {data,error}=await supabase.auth.refreshSession();
+
+    button.disabled=false;
+    button.textContent="Refresh Session";
+
+    if(error||!data.session){
+        showMessage(
+            "sessionMessage",
+            error?.message||"Session refresh failed. Please sign in again.",
+            "error"
+        );
+        return;
+    }
+
+    showMessage(
+        "sessionMessage",
+        "Your administrator session has been refreshed.",
+        "success"
+    );
+}
+
+async function logout(){
+
+    const {error}=await supabase.auth.signOut();
+
+    if(error){
+        alert("Could not sign out: "+error.message);
+        return;
+    }
+
+    location.href="login.html";
+}
+
+$("passwordForm").addEventListener("submit",changePassword);
+
+$("refreshSessionBtn").addEventListener("click",refreshSession);
+
+$("sessionLogoutBtn").addEventListener("click",logout);
+
+$("dangerLogoutBtn").addEventListener("click",logout);
+
+$("logoutBtn").addEventListener("click",event=>{
+    event.preventDefault();
+    logout();
+});
+
+$("menuBtn").addEventListener("click",()=>{
+    $("sidebar").classList.toggle("show");
+});
+
+(async function init(){
+
+    const allowed=await authenticateAdmin();
+
+    if(allowed){
+        loadProfile();
+    }
+
+})();
+</script>
+
+<script>
+async function logoutAdmin(event) {
+    event.preventDefault();
+
+    const confirmLogout = confirm("Are you sure you want to log out?");
+
+    if (!confirmLogout) return;
+
+    try {
+        const { error } = await window.kribSupabase.auth.signOut();
+
+        if (error) throw error;
+
+        window.location.replace("login.html");
+
+    } catch (error) {
+        alert("Logout failed: " + error.message);
+    }
+}
+</script>
+</body>
+</html>

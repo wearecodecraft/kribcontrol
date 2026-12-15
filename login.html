@@ -1,0 +1,510 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KRIB Admin | Secure Login</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+:root {
+    --bg: #080e1c;
+    --panel: #111d32;
+    --blue: #3775fa;
+    --gold: #d8b45a;
+    --text: #f2f5fb;
+    --muted: #8c9bb3;
+    --border: rgba(255,255,255,.09);
+    --red: #f07171;
+}
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    min-height: 100vh;
+    background:
+        radial-gradient(circle at 15% 20%, rgba(55,117,250,.13), transparent 35%),
+        radial-gradient(circle at 90% 85%, rgba(216,180,90,.08), transparent 30%),
+        var(--bg);
+    font-family: Inter, Arial, sans-serif;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 25px;
+}
+
+.login-container {
+    width: 100%;
+    max-width: 430px;
+}
+
+.brand {
+    text-align: center;
+    margin-bottom: 28px;
+}
+
+.brand img {
+    width: 76px;
+    height: 76px;
+    object-fit: contain;
+    margin-bottom: 12px;
+}
+
+.brand h1 {
+    font-size: 30px;
+    letter-spacing: 4px;
+    font-weight: 800;
+}
+
+.brand h1 span {
+    color: var(--gold);
+}
+
+.brand p {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 3px;
+    margin-top: 7px;
+}
+
+.login-card {
+    background: linear-gradient(145deg, #14223a, #0e192c);
+    border: 1px solid var(--border);
+    border-radius: 17px;
+    padding: 34px;
+    box-shadow: 0 25px 70px rgba(0,0,0,.35);
+}
+
+.card-heading {
+    margin-bottom: 28px;
+}
+
+.card-heading h2 {
+    font-size: 23px;
+    margin-bottom: 9px;
+}
+
+.card-heading p {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.7;
+}
+
+.security-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--gold);
+    background: rgba(216,180,90,.09);
+    border: 1px solid rgba(216,180,90,.17);
+    padding: 7px 10px;
+    border-radius: 20px;
+    font-size: 10px;
+    margin-bottom: 20px;
+}
+
+.form-group {
+    margin-bottom: 19px;
+}
+
+.form-group label {
+    display: block;
+    color: #cbd5e5;
+    font-size: 11px;
+    font-weight: 600;
+    margin-bottom: 9px;
+}
+
+.input-wrap {
+    position: relative;
+}
+
+.form-group input {
+    width: 100%;
+    padding: 14px 15px;
+    background: #091426;
+    color: white;
+    border: 1px solid var(--border);
+    border-radius: 9px;
+    outline: none;
+    font-size: 13px;
+    transition: .2s;
+}
+
+.form-group input:focus {
+    border-color: var(--blue);
+    box-shadow: 0 0 0 3px rgba(55,117,250,.1);
+}
+
+.form-group input::placeholder {
+    color: #64748b;
+}
+
+.password-input {
+    padding-right: 75px !important;
+}
+
+.toggle-password {
+    position: absolute;
+    right: 13px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: none;
+    border: 0;
+    color: #8fa4c2;
+    cursor: pointer;
+    font-size: 11px;
+}
+
+.login-btn {
+    width: 100%;
+    border: 0;
+    border-radius: 9px;
+    padding: 15px;
+    background: linear-gradient(100deg, #3775fa, #2858c5);
+    color: white;
+    font-weight: 700;
+    font-size: 13px;
+    cursor: pointer;
+    margin-top: 7px;
+    transition: .2s;
+}
+
+.login-btn:hover {
+    filter: brightness(1.12);
+    transform: translateY(-1px);
+}
+
+.login-btn:disabled {
+    opacity: .65;
+    cursor: not-allowed;
+    transform: none;
+}
+
+.message {
+    display: none;
+    padding: 12px 13px;
+    margin-bottom: 19px;
+    border-radius: 8px;
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+.message.error {
+    display: block;
+    color: #ffaaaa;
+    background: rgba(240,113,113,.10);
+    border: 1px solid rgba(240,113,113,.2);
+}
+
+.message.success {
+    display: block;
+    color: #7ee0b2;
+    background: rgba(53,201,138,.10);
+    border: 1px solid rgba(53,201,138,.2);
+}
+
+.footer {
+    text-align: center;
+    margin-top: 24px;
+    color: #64748b;
+    font-size: 10px;
+    line-height: 1.8;
+}
+
+.footer span {
+    color: var(--gold);
+}
+
+@media(max-width:480px) {
+    .login-card {
+        padding: 25px 21px;
+    }
+
+    .brand h1 {
+        font-size: 26px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="login-container">
+
+    <div class="brand">
+        <img src="krib-logo.png" alt="KRIB Logo">
+        <h1>KRIB<span>.</span></h1>
+        <p>ADMINISTRATION PORTAL</p>
+    </div>
+
+    <section class="login-card">
+
+        <div class="security-label">
+            <span>◆</span> SECURE ADMINISTRATOR ACCESS
+        </div>
+
+        <div class="card-heading">
+            <h2>Welcome back</h2>
+            <p>
+                Sign in with your authorized KRIB administrator
+                credentials to access the management dashboard.
+            </p>
+        </div>
+
+        <div id="message" class="message"></div>
+
+        <form id="loginForm">
+
+            <div class="form-group">
+                <label for="email">Administrator Email</label>
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Enter your admin email"
+                    autocomplete="username"
+                    required
+                >
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+
+                <div class="input-wrap">
+                    <input
+                        type="password"
+                        id="password"
+                        class="password-input"
+                        placeholder="Enter your password"
+                        autocomplete="current-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="toggle-password"
+                        id="togglePassword"
+                    >
+                        Show
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="login-btn" id="loginBtn">
+                Sign In to Dashboard →
+            </button>
+
+        </form>
+
+    </section>
+
+    <div class="footer">
+        Protected administrator environment.<br>
+        <span>KRIB</span> Administration Portal
+    </div>
+
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", async () => {
+
+    const supabase = window.kribSupabase;
+
+    const form = document.getElementById("loginForm");
+    const emailInput = document.getElementById("email");
+    const passwordInput = document.getElementById("password");
+    const loginBtn = document.getElementById("loginBtn");
+    const message = document.getElementById("message");
+
+    function showMessage(text, type = "error") {
+        message.textContent = text;
+        message.className = "message " + type;
+    }
+
+    function clearMessage() {
+        message.textContent = "";
+        message.className = "message";
+    }
+
+    function setLoading(loading) {
+        loginBtn.disabled = loading;
+        loginBtn.textContent = loading
+            ? "Verifying access..."
+            : "Sign In to Dashboard →";
+    }
+
+    const allowedRoles = [
+        "admin",
+        "administrator",
+        "super_admin",
+        "owner"
+    ];
+
+    async function verifyAdmin(user) {
+
+        const { data: personnel, error } = await supabase
+            .from("krib_personnel")
+            .select("id, role, is_active")
+            .eq("id", user.id)
+            .maybeSingle();
+
+        if (error) {
+            console.error("Personnel verification error:", error);
+            return {
+                allowed: false,
+                technicalError: true
+            };
+        }
+
+        if (
+            !personnel ||
+            personnel.is_active !== true ||
+            !allowedRoles.includes(
+                String(personnel.role || "").toLowerCase()
+            )
+        ) {
+            return { allowed: false };
+        }
+
+        return { allowed: true };
+    }
+
+    if (!supabase) {
+        showMessage(
+            "Supabase configuration could not be loaded. Check supabase-config.js."
+        );
+        loginBtn.disabled = true;
+        return;
+    }
+
+    // Check whether an administrator already has a session
+    const { data: sessionData, error: sessionError } =
+        await supabase.auth.getSession();
+
+    if (sessionError) {
+        showMessage("Unable to check your login session.");
+        return;
+    }
+
+    if (sessionData.session) {
+        const verification = await verifyAdmin(sessionData.session.user);
+
+        if (verification.allowed) {
+            window.location.replace("dashboard.html");
+            return;
+        }
+
+        if (verification.technicalError) {
+            showMessage(
+                "Your session exists, but administrator access could not be verified. Please try again."
+            );
+            return;
+        }
+
+        await supabase.auth.signOut();
+    }
+
+    // Password visibility
+    document.getElementById("togglePassword")
+        .addEventListener("click", () => {
+
+            const isPassword =
+                passwordInput.type === "password";
+
+            passwordInput.type = isPassword
+                ? "text"
+                : "password";
+
+            document.getElementById("togglePassword")
+                .textContent = isPassword ? "Hide" : "Show";
+        });
+
+    // Login submission
+    form.addEventListener("submit", async event => {
+
+        event.preventDefault();
+        clearMessage();
+        setLoading(true);
+
+        const email = emailInput.value.trim();
+        const password = passwordInput.value;
+
+        try {
+
+            const { data, error } = await supabase.auth
+                .signInWithPassword({
+                    email,
+                    password
+                });
+
+            if (error) {
+                showMessage(
+                    "Login failed. Check your email and password."
+                );
+                setLoading(false);
+                return;
+            }
+
+            if (!data.user) {
+                showMessage("Unable to identify your account.");
+                setLoading(false);
+                return;
+            }
+
+            const verification = await verifyAdmin(data.user);
+
+            if (verification.technicalError) {
+                await supabase.auth.signOut();
+
+                showMessage(
+                    "We could not verify your administrator record. Please try again or check your database permissions."
+                );
+
+                setLoading(false);
+                return;
+            }
+
+            if (!verification.allowed) {
+                await supabase.auth.signOut();
+
+                showMessage(
+                    "Access denied. This account is not an active KRIB administrator."
+                );
+
+                setLoading(false);
+                return;
+            }
+
+            showMessage(
+                "Access verified. Opening your dashboard...",
+                "success"
+            );
+
+            window.location.replace("dashboard.html");
+
+        } catch (error) {
+
+            console.error("Login error:", error);
+
+            showMessage(
+                "An unexpected error occurred. Please try again."
+            );
+
+            setLoading(false);
+        }
+
+    });
+
+});
+</script>
+
+</body>
+</html>

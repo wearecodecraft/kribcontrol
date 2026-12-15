@@ -1,0 +1,980 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Service Requests | KRIB Admin</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="supabase-config.js"></script>
+
+<style>
+:root {
+    --bg: #080f20;
+    --panel: #101b30;
+    --panel2: #14223b;
+    --border: #243653;
+    --blue: #3775fa;
+    --gold: #d6ad61;
+    --text: #edf3ff;
+    --muted: #8d9bb3;
+    --green: #35c58a;
+    --red: #f16d75;
+    --orange: #e8a84e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: Arial, sans-serif;
+    min-height: 100vh;
+}
+button, input, select { font: inherit; }
+button { cursor: pointer; }
+.layout { display: flex; min-height: 100vh; }
+
+/* SIDEBAR */
+.sidebar {
+    width: 245px;
+    background: #0b1528;
+    border-right: 1px solid var(--border);
+    padding: 25px 16px;
+    display: flex;
+    flex-direction: column;
+    flex-shrink: 0;
+}
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 0 10px 28px;
+    border-bottom: 1px solid var(--border);
+}
+.brand img { width: 42px; height: 42px; object-fit: contain; }
+.brand strong { font-size: 21px; letter-spacing: 2px; }
+.brand small { display: block; color: var(--gold); font-size: 10px; margin-top: 4px; letter-spacing: 2px; }
+.nav-label {
+    color: var(--muted);
+    font-size: 10px;
+    letter-spacing: 1.5px;
+    padding: 25px 12px 12px;
+}
+.nav a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    margin-bottom: 5px;
+    text-decoration: none;
+    color: #aab8ce;
+    border-radius: 8px;
+    font-size: 13px;
+    transition: .2s;
+}
+.nav a:hover, .nav a.active {
+    background: rgba(55,117,250,.15);
+    color: white;
+}
+.nav a.active { border-left: 3px solid var(--blue); }
+.nav-icon { width: 20px; text-align: center; }
+.sidebar-bottom { margin-top: auto; }
+.logout { color: #f18a8a !important; }
+
+/* MAIN */
+.main { flex: 1; min-width: 0; }
+.topbar {
+    height: 76px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 30px;
+    background: rgba(11,21,40,.75);
+}
+.topbar-left { display: flex; align-items: center; gap: 12px; }
+.menu-btn {
+    display: none;
+    background: transparent;
+    border: 0;
+    color: white;
+    font-size: 22px;
+}
+.topbar h2 { font-size: 17px; }
+.admin-label { color: var(--muted); font-size: 12px; }
+.content { padding: 30px; max-width: 1600px; margin: auto; }
+.page-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 25px;
+}
+.page-heading h1 { font-size: 25px; margin-bottom: 8px; }
+.page-heading p { color: var(--muted); font-size: 13px; line-height: 1.5; }
+.primary-btn {
+    border: 0;
+    border-radius: 7px;
+    padding: 11px 17px;
+    background: var(--blue);
+    color: white;
+    font-weight: 600;
+    font-size: 12px;
+}
+.primary-btn:hover { background: #2865e9; }
+.primary-btn:disabled { opacity: .5; cursor: not-allowed; }
+
+/* STATISTICS */
+.stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 25px;
+}
+.stat-card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    padding: 20px;
+}
+.stat-top { display: flex; justify-content: space-between; align-items: center; }
+.stat-title { color: var(--muted); font-size: 12px; }
+.stat-icon {
+    width: 34px; height: 34px;
+    display: grid; place-items: center;
+    background: rgba(55,117,250,.13);
+    border-radius: 8px;
+    color: #78a2ff;
+}
+.stat-number { font-size: 27px; font-weight: 700; margin-top: 17px; }
+.stat-note { color: var(--muted); font-size: 11px; margin-top: 6px; }
+
+/* TABLE */
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 11px;
+    overflow: hidden;
+}
+.panel-heading {
+    padding: 20px;
+    border-bottom: 1px solid var(--border);
+}
+.panel-heading h3 { font-size: 15px; margin-bottom: 6px; }
+.panel-heading p { color: var(--muted); font-size: 12px; }
+.filters {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+}
+.filters input, .filters select {
+    background: #0b162a;
+    border: 1px solid var(--border);
+    color: white;
+    border-radius: 7px;
+    padding: 10px 12px;
+    outline: none;
+    font-size: 12px;
+}
+.filters input { flex: 1; min-width: 180px; }
+.filters select { min-width: 145px; }
+.filters input:focus, .filters select:focus {
+    border-color: var(--blue);
+}
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; min-width: 850px; }
+th {
+    color: var(--muted);
+    text-align: left;
+    font-size: 10px;
+    letter-spacing: .8px;
+    text-transform: uppercase;
+    padding: 15px 17px;
+    background: #0e192c;
+    white-space: nowrap;
+}
+td {
+    padding: 16px 17px;
+    border-top: 1px solid rgba(36,54,83,.65);
+    font-size: 12px;
+    white-space: nowrap;
+}
+tbody tr:hover { background: rgba(55,117,250,.045); }
+.ticket { color: #83aaff; font-weight: 700; }
+.customer-name { font-weight: 600; }
+.sub-text { display: block; color: var(--muted); font-size: 10px; margin-top: 5px; }
+.status {
+    display: inline-block;
+    padding: 6px 9px;
+    border-radius: 20px;
+    font-size: 10px;
+    text-transform: capitalize;
+    background: rgba(141,155,179,.12);
+    color: #b9c6d9;
+}
+.status.open { background: rgba(55,117,250,.14); color: #80a8ff; }
+.status.active { background: rgba(232,168,78,.14); color: #efbb69; }
+.status.strong_progress { background: rgba(55,190,150,.14); color: #63d6ae; }
+.status.done { background: rgba(53,197,138,.14); color: #61d9a7; }
+.status.close { background: rgba(241,109,117,.13); color: #f18b91; }
+.status.review { background: rgba(214,173,97,.14); color: var(--gold); }
+.status.pending { background: rgba(141,155,179,.13); color: #b9c6d9; }
+.view-btn {
+    background: transparent;
+    color: #83aaff;
+    border: 1px solid #35558d;
+    border-radius: 6px;
+    padding: 7px 11px;
+    font-size: 11px;
+}
+.view-btn:hover { background: rgba(55,117,250,.12); }
+.empty, .loading {
+    text-align: center;
+    color: var(--muted);
+    padding: 40px 15px;
+    font-size: 13px;
+}
+.table-footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 15px 20px;
+    border-top: 1px solid var(--border);
+    color: var(--muted);
+    font-size: 11px;
+}
+.error-message {
+    color: #ff9a9f;
+    background: rgba(241,109,117,.09);
+    border: 1px solid rgba(241,109,117,.25);
+    border-radius: 7px;
+    padding: 12px;
+    font-size: 12px;
+    margin-bottom: 15px;
+    display: none;
+}
+
+/* MODAL */
+.modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    background: rgba(0,0,0,.72);
+    padding: 20px;
+    overflow-y: auto;
+    align-items: center;
+    justify-content: center;
+}
+.modal.show { display: flex; }
+.modal-box {
+    width: 100%;
+    max-width: 680px;
+    background: #101b30;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: auto;
+}
+.modal-header {
+    padding: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--border);
+}
+.modal-header h3 { font-size: 16px; }
+.close-btn {
+    background: transparent;
+    border: 0;
+    color: var(--muted);
+    font-size: 23px;
+}
+.modal-body { padding: 22px; }
+.detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+.detail-item label {
+    display: block;
+    color: var(--muted);
+    font-size: 10px;
+    margin-bottom: 7px;
+    text-transform: uppercase;
+    letter-spacing: .6px;
+}
+.detail-item div { font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
+.detail-full { grid-column: 1 / -1; }
+.detail-box {
+    background: #0b162a;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+.modal-divider { border: 0; border-top: 1px solid var(--border); margin: 22px 0; }
+.status-control { display: flex; gap: 10px; margin-top: 12px; }
+.status-control select {
+    flex: 1;
+    min-width: 0;
+    background: #0b162a;
+    color: white;
+    border: 1px solid var(--border);
+    padding: 11px;
+    border-radius: 7px;
+}
+.notice { color: var(--muted); font-size: 11px; line-height: 1.5; margin-top: 10px; }
+.toast {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    z-index: 50;
+    background: #152843;
+    border: 1px solid #35558d;
+    color: white;
+    border-radius: 8px;
+    padding: 13px 17px;
+    font-size: 12px;
+    display: none;
+    max-width: calc(100% - 44px);
+}
+.toast.show { display: block; }
+
+@media(max-width: 1050px) {
+    .sidebar { width: 215px; }
+    .stats { grid-template-columns: repeat(2, 1fr); }
+}
+@media(max-width: 760px) {
+    .sidebar {
+        position: fixed;
+        z-index: 30;
+        top: 0; bottom: 0; left: -260px;
+        width: 245px;
+        transition: .25s;
+    }
+    .sidebar.open { left: 0; }
+    .menu-btn { display: block; }
+    .topbar { padding: 0 17px; }
+    .content { padding: 22px 15px; }
+    .page-heading { flex-direction: column; }
+    .stats { gap: 10px; }
+    .stat-card { padding: 15px; }
+    .stat-number { font-size: 23px; }
+    .detail-grid { grid-template-columns: 1fr; }
+    .detail-full { grid-column: auto; }
+}
+@media(max-width: 400px) {
+    .stats { grid-template-columns: 1fr 1fr; }
+    .stat-title { font-size: 10px; }
+    .stat-number { font-size: 21px; }
+}
+</style>
+</head>
+
+<body>
+<div class="layout">
+
+<aside class="sidebar" id="sidebar">
+    <div class="brand">
+        <img src="krib-logo.png" alt="KRIB logo">
+        <div>
+            <strong>KRIB</strong>
+            <small>ADMINISTRATION</small>
+        </div>
+    </div>
+
+    <div class="nav-label">MAIN MENU</div>
+    <nav class="nav">
+        <a href="dashboard.html"><span class="nav-icon">▦</span> Dashboard</a>
+        <a href="payment-reviews.html"><span class="nav-icon">◈</span> Payment Reviews</a>
+        <a href="service-requests.html" class="active"><span class="nav-icon">▤</span> Service Requests</a>
+        <a href="customers.html"><span class="nav-icon">♙</span> Customers</a>
+        <a href="ticket-management.html"><span class="nav-icon">▣</span> Ticket Management</a>
+        <a href="communications.html"><span class="nav-icon">✉</span> Communications</a>
+    </nav>
+
+    <div class="nav-label">SYSTEM</div>
+    <nav class="nav">
+        <a href="reports.html"><span class="nav-icon">▥</span> Reports & Analytics</a>
+        <a href="settings.html"><span class="nav-icon">⚙</span> Settings</a>
+    </nav>
+
+    <div class="sidebar-bottom nav">
+        <a href="#" class="logout" id="logoutBtn"><span class="nav-icon">↪</span> Logout</a>
+    </div>
+</aside>
+
+<main class="main">
+    <header class="topbar">
+        <div class="topbar-left">
+            <button class="menu-btn" id="menuBtn" aria-label="Open menu">☰</button>
+            <h2>Service Requests</h2>
+        </div>
+        <div class="admin-label">KRIB Administration</div>
+    </header>
+
+    <section class="content">
+        <div class="page-heading">
+            <div>
+                <h1>Service Requests</h1>
+                <p>Monitor customer requests and manage their progress.</p>
+            </div>
+            <button class="primary-btn" id="refreshBtn">↻ &nbsp; Refresh Requests</button>
+        </div>
+
+        <div class="error-message" id="errorMessage"></div>
+
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Total Requests</span>
+                    <span class="stat-icon">▤</span>
+                </div>
+                <div class="stat-number" id="totalCount">—</div>
+                <div class="stat-note">All customer service requests</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Open Requests</span>
+                    <span class="stat-icon">◷</span>
+                </div>
+                <div class="stat-number" id="openCount">—</div>
+                <div class="stat-note">Awaiting active handling</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Active Requests</span>
+                    <span class="stat-icon">↗</span>
+                </div>
+                <div class="stat-number" id="activeCount">—</div>
+                <div class="stat-note">Currently being handled</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-top">
+                    <span class="stat-title">Completed</span>
+                    <span class="stat-icon">✓</span>
+                </div>
+                <div class="stat-number" id="doneCount">—</div>
+                <div class="stat-note">Successfully completed</div>
+            </div>
+        </div>
+
+        <section class="panel">
+            <div class="panel-heading">
+                <h3>All Service Requests</h3>
+                <p>Review customer requests and update their current status.</p>
+            </div>
+
+            <div class="filters">
+                <input id="searchInput" type="search" placeholder="Search ticket ID, customer or phone...">
+
+                <select id="typeFilter">
+                    <option value="">All request types</option>
+                    <option value="find_house">Find a House</option>
+                    <option value="verify_house">Verify a House</option>
+                </select>
+
+                <select id="statusFilter">
+                    <option value="">All statuses</option>
+                    <option value="pending">Pending</option>
+                    <option value="open">Open</option>
+                    <option value="active">Active</option>
+                    <option value="strong_progress">Strong Progress</option>
+                    <option value="done">Done</option>
+                    <option value="close">Closed</option>
+                    <option value="review">Review</option>
+                </select>
+            </div>
+
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Ticket ID</th>
+                            <th>Customer</th>
+                            <th>Request Type</th>
+                            <th>Payment</th>
+                            <th>Amount Paid</th>
+                            <th>Status</th>
+                            <th>Date Submitted</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsBody">
+                        <tr><td colspan="8" class="loading">Loading service requests...</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="table-footer">
+                <span id="resultCount">Loading...</span>
+                <span>KRIB Request Management</span>
+            </div>
+        </section>
+    </section>
+</main>
+</div>
+
+<!-- REQUEST DETAILS MODAL -->
+<div class="modal" id="detailsModal">
+    <div class="modal-box">
+        <div class="modal-header">
+            <h3>Service Request Details</h3>
+            <button class="close-btn" id="closeModal" aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body" id="modalContent"></div>
+    </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+    "use strict";
+
+    const supabase = window.kribSupabase;
+
+    const allowedStatuses = [
+        "pending", "open", "active", "strong_progress",
+        "done", "close", "review"
+    ];
+
+    let requests = [];
+    let selectedRequest = null;
+    let currentAdmin = null;
+
+    const $ = id => document.getElementById(id);
+
+    function showToast(message) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 3500);
+    }
+
+    function showError(message) {
+        const el = $("errorMessage");
+        el.textContent = message;
+        el.style.display = "block";
+    }
+
+    function clearError() {
+        $("errorMessage").style.display = "none";
+    }
+
+    function escapeHTML(value) {
+        return String(value ?? "").replace(/[&<>"']/g, char => ({
+            "&": "&amp;",
+            "<": "&lt;",
+            ">": "&gt;",
+            '"': "&quot;",
+            "'": "&#039;"
+        })[char]);
+    }
+
+    function formatMoney(value) {
+        const amount = Number(value);
+        if (!Number.isFinite(amount)) return "—";
+        return "₦" + amount.toLocaleString("en-NG", {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function formatDate(value) {
+        if (!value) return "—";
+        const date = new Date(value);
+        if (Number.isNaN(date.getTime())) return "—";
+        return date.toLocaleString("en-NG", {
+            day: "2-digit",
+            month: "short",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
+        });
+    }
+
+    function statusLabel(status) {
+        const labels = {
+            pending: "Pending",
+            open: "Open",
+            active: "Active",
+            strong_progress: "Strong Progress",
+            done: "Done",
+            close: "Closed",
+            review: "Review"
+        };
+        return labels[status] || status || "Unknown";
+    }
+
+    function typeLabel(type) {
+        const labels = {
+            find_house: "Find a House",
+            verify_house: "Verify a House"
+        };
+        return labels[type] || type || "Unknown";
+    }
+
+    function statusBadge(status) {
+        const safeStatus = allowedStatuses.includes(status) ? status : "";
+        return `<span class="status ${safeStatus}">${escapeHTML(statusLabel(status))}</span>`;
+    }
+
+    async function checkAdmin() {
+        if (!supabase) {
+            throw new Error("KRIB Supabase configuration was not loaded. Check supabase-config.js.");
+        }
+
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession();
+
+        if (sessionError) throw sessionError;
+        if (!session) {
+            window.location.replace("login.html");
+            return false;
+        }
+
+        const { data: personnel, error } = await supabase
+            .from("krib_personnel")
+            .select("id, role, is_active")
+            .eq("id", session.user.id)
+            .maybeSingle();
+
+        if (error) throw error;
+
+        if (!personnel || personnel.is_active !== true ||
+            !["admin", "super_admin"].includes(personnel.role)) {
+            await supabase.auth.signOut();
+            window.location.replace("login.html");
+            return false;
+        }
+
+        currentAdmin = session.user;
+        return true;
+    }
+
+    async function loadRequests() {
+        clearError();
+        $("requestsBody").innerHTML =
+            `<tr><td colspan="8" class="loading">Loading service requests...</td></tr>`;
+
+        const { data, error } = await supabase
+            .from("service_requests")
+            .select("id, user_id, request_type, ticket_id, status, request_details, payment_status, amount_paid, created_at, updated_at")
+            .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        const rows = data || [];
+        const userIds = [...new Set(rows.map(row => row.user_id).filter(Boolean))];
+
+        let profileMap = {};
+
+        if (userIds.length) {
+            const { data: profiles, error: profileError } = await supabase
+                .from("profiles")
+                .select("id, full_name, phone")
+                .in("id", userIds);
+
+            if (profileError) throw profileError;
+
+            (profiles || []).forEach(profile => {
+                profileMap[profile.id] = profile;
+            });
+        }
+
+        requests = rows.map(row => ({
+            ...row,
+            customer: profileMap[row.user_id] || null
+        }));
+
+        updateStats();
+        renderRequests();
+    }
+
+    function updateStats() {
+        $("totalCount").textContent = requests.length;
+        $("openCount").textContent =
+            requests.filter(r => r.status === "open").length;
+        $("activeCount").textContent =
+            requests.filter(r => ["active", "strong_progress"].includes(r.status)).length;
+        $("doneCount").textContent =
+            requests.filter(r => r.status === "done").length;
+    }
+
+    function getFilteredRequests() {
+        const search = $("searchInput").value.trim().toLowerCase();
+        const type = $("typeFilter").value;
+        const status = $("statusFilter").value;
+
+        return requests.filter(request => {
+            const name = request.customer?.full_name || "";
+            const phone = request.customer?.phone || "";
+            const ticket = request.ticket_id || "";
+
+            const matchesSearch = !search ||
+                ticket.toLowerCase().includes(search) ||
+                name.toLowerCase().includes(search) ||
+                phone.toLowerCase().includes(search);
+
+            const matchesType = !type || request.request_type === type;
+            const matchesStatus = !status || request.status === status;
+
+            return matchesSearch && matchesType && matchesStatus;
+        });
+    }
+
+    function renderRequests() {
+        const filtered = getFilteredRequests();
+
+        $("resultCount").textContent =
+            `Showing ${filtered.length} of ${requests.length} requests`;
+
+        if (!filtered.length) {
+            $("requestsBody").innerHTML =
+                `<tr><td colspan="8" class="empty">No service requests match your search.</td></tr>`;
+            return;
+        }
+
+        $("requestsBody").innerHTML = filtered.map(request => {
+            const customerName = request.customer?.full_name || "Customer";
+            const phone = request.customer?.phone || "Phone unavailable";
+
+            return `
+                <tr>
+                    <td><span class="ticket">${escapeHTML(request.ticket_id || "No ticket")}</span></td>
+                    <td>
+                        <span class="customer-name">${escapeHTML(customerName)}</span>
+                        <span class="sub-text">${escapeHTML(phone)}</span>
+                    </td>
+                    <td>${escapeHTML(typeLabel(request.request_type))}</td>
+                    <td>${escapeHTML(request.payment_status || "—")}</td>
+                    <td>${formatMoney(request.amount_paid)}</td>
+                    <td>${statusBadge(request.status)}</td>
+                    <td>${formatDate(request.created_at)}</td>
+                    <td><button class="view-btn" data-view="${escapeHTML(request.id)}">View Details</button></td>
+                </tr>
+            `;
+        }).join("");
+
+        $("requestsBody").querySelectorAll("[data-view]").forEach(button => {
+            button.addEventListener("click", () => {
+                openDetails(button.dataset.view);
+            });
+        });
+    }
+
+    function renderRequestDetails(request) {
+        const customer = request.customer || {};
+        const details = request.request_details;
+
+        let detailsText;
+        if (typeof details === "string") {
+            detailsText = details;
+        } else if (details && typeof details === "object") {
+            detailsText = JSON.stringify(details, null, 2);
+        } else {
+            detailsText = "No request details available.";
+        }
+
+        return `
+            <div class="detail-grid">
+                <div class="detail-item">
+                    <label>Ticket ID</label>
+                    <div class="ticket">${escapeHTML(request.ticket_id || "Not assigned")}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Request Type</label>
+                    <div>${escapeHTML(typeLabel(request.request_type))}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Customer Name</label>
+                    <div>${escapeHTML(customer.full_name || "Not available")}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Customer Phone</label>
+                    <div>${escapeHTML(customer.phone || "Not available")}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Payment Status</label>
+                    <div>${escapeHTML(request.payment_status || "Not available")}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Amount Paid</label>
+                    <div>${formatMoney(request.amount_paid)}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Date Submitted</label>
+                    <div>${formatDate(request.created_at)}</div>
+                </div>
+                <div class="detail-item">
+                    <label>Last Updated</label>
+                    <div>${formatDate(request.updated_at)}</div>
+                </div>
+                <div class="detail-item detail-full">
+                    <label>Original Customer Request</label>
+                    <div class="detail-box">${escapeHTML(detailsText)}</div>
+                </div>
+            </div>
+
+            <hr class="modal-divider">
+
+            <div>
+                <div class="detail-item">
+                    <label>Current Request Status</label>
+                    <div>${statusBadge(request.status)}</div>
+                </div>
+
+                <div class="status-control">
+                    <select id="newStatus">
+                        ${allowedStatuses.map(status => `
+                            <option value="${status}" ${request.status === status ? "selected" : ""}>
+                                ${statusLabel(status)}
+                            </option>
+                        `).join("")}
+                    </select>
+                    <button class="primary-btn" id="saveStatusBtn">Update Status</button>
+                </div>
+                <p class="notice">
+                    Updating this status changes the service request record.
+                    It does not assign personnel or send a WhatsApp message.
+                </p>
+            </div>
+        `;
+    }
+
+    function openDetails(id) {
+        const request = requests.find(item => item.id === id);
+        if (!request) return;
+
+        selectedRequest = request;
+        $("modalContent").innerHTML = renderRequestDetails(request);
+        $("detailsModal").classList.add("show");
+
+        $("saveStatusBtn").addEventListener("click", saveStatus);
+    }
+
+    async function saveStatus() {
+        if (!selectedRequest) return;
+
+        const newStatus = $("newStatus").value;
+        const button = $("saveStatusBtn");
+
+        if (!allowedStatuses.includes(newStatus)) {
+            showToast("Please select a valid status.");
+            return;
+        }
+
+        if (newStatus === selectedRequest.status) {
+            showToast("The request already has this status.");
+            return;
+        }
+
+        button.disabled = true;
+        button.textContent = "Updating...";
+
+        try {
+            const { data, error } = await supabase
+                .from("service_requests")
+                .update({
+                    status: newStatus,
+                    updated_at: new Date().toISOString()
+                })
+                .eq("id", selectedRequest.id)
+                .select("id, status")
+                .single();
+
+            if (error) throw error;
+
+            if (!data) throw new Error("The database did not confirm the status update.");
+
+            selectedRequest.status = data.status;
+
+            const localRequest = requests.find(r => r.id === selectedRequest.id);
+            if (localRequest) {
+                localRequest.status = data.status;
+                localRequest.updated_at = new Date().toISOString();
+            }
+
+            updateStats();
+            renderRequests();
+            openDetails(selectedRequest.id);
+            showToast("Request status updated successfully.");
+        } catch (error) {
+            console.error("Status update failed:", error);
+            showToast("Status update failed: " + (error.message || "Unknown error"));
+            button.disabled = false;
+            button.textContent = "Update Status";
+        }
+    }
+
+    async function logout() {
+        const { error } = await supabase.auth.signOut();
+        if (error) {
+            showToast("Could not log out: " + error.message);
+            return;
+        }
+        window.location.replace("login.html");
+    }
+
+    $("searchInput").addEventListener("input", renderRequests);
+    $("typeFilter").addEventListener("change", renderRequests);
+    $("statusFilter").addEventListener("change", renderRequests);
+
+    $("refreshBtn").addEventListener("click", async () => {
+        const button = $("refreshBtn");
+        button.disabled = true;
+        button.textContent = "Refreshing...";
+
+        try {
+            await loadRequests();
+            showToast("Service requests refreshed.");
+        } catch (error) {
+            showError("Could not load service requests: " + error.message);
+        } finally {
+            button.disabled = false;
+            button.textContent = "↻  Refresh Requests";
+        }
+    });
+
+    $("closeModal").addEventListener("click", () => {
+        $("detailsModal").classList.remove("show");
+        selectedRequest = null;
+    });
+
+    $("detailsModal").addEventListener("click", event => {
+        if (event.target === $("detailsModal")) {
+            $("detailsModal").classList.remove("show");
+            selectedRequest = null;
+        }
+    });
+
+    $("logoutBtn").addEventListener("click", event => {
+        event.preventDefault();
+        logout();
+    });
+
+    $("menuBtn").addEventListener("click", () => {
+        $("sidebar").classList.toggle("open");
+    });
+
+    async function initialize() {
+        try {
+            const authorized = await checkAdmin();
+            if (!authorized) return;
+            await loadRequests();
+        } catch (error) {
+            console.error(error);
+            showError("Unable to load the Service Requests page: " + error.message);
+            $("requestsBody").innerHTML =
+                `<tr><td colspan="8" class="empty">Unable to load requests. Check your connection and database permissions.</td></tr>`;
+        }
+    }
+
+    initialize();
+})();
+</script>
+</body>
+</html>
